@@ -24,6 +24,9 @@ if (!DISCORD_TOKEN || !CLIENT_ID) {
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
+// Imagen por defecto de /bannerfoto (guardala en assets/ con este nombre)
+const BANNER_FOTO = "assets/paquetes.png";
+
 // ---------- Emojis ----------
 const em = (key) => config.emojis[key];
 
@@ -192,6 +195,17 @@ const commands = [
     .addChannelOption(canalOpt),
 
   new SlashCommandBuilder()
+    .setName("bannerfoto")
+    .setDescription("Envia el banner (foto) a un canal")
+    .setDefaultMemberPermissions(admin)
+    .addChannelOption(canalOpt)
+    .addAttachmentOption((o) =>
+      o
+        .setName("imagen")
+        .setDescription("Otra foto a enviar (vacio = usa la guardada en el bot)")
+    ),
+
+  new SlashCommandBuilder()
     .setName("subirbanner")
     .setDescription("Sube una imagen/banner suelto a un canal")
     .setDefaultMemberPermissions(admin)
@@ -210,7 +224,7 @@ client.once(Events.ClientReady, async () => {
   console.log(`Bot listo como ${client.user.tag}`);
 });
 
-const NOMBRES = ["banner", "reglas", "premios", "comojugar", "panel", "subirbanner"];
+const NOMBRES = ["banner", "reglas", "premios", "comojugar", "panel", "bannerfoto", "subirbanner"];
 
 client.on("interactionCreate", async (interaction) => {
   if (!interaction.isChatInputCommand()) return;
@@ -255,13 +269,28 @@ client.on("interactionCreate", async (interaction) => {
         etiqueta = "Panel";
         break;
       }
+      case "bannerfoto": {
+        if (imagen) {
+          mensaje = { files: [await descargarImagen(imagen)] };
+        } else {
+          const ruta = path.join(__dirname, BANNER_FOTO);
+          if (!fs.existsSync(ruta)) {
+            return interaction.editReply(
+              `No encuentro ${BANNER_FOTO}. Súbela a la carpeta assets o adjunta una imagen en la opción imagen.`
+            );
+          }
+          mensaje = { files: [new AttachmentBuilder(ruta)] };
+        }
+        etiqueta = "Banner";
+        break;
+      }
       case "subirbanner":
         mensaje = { files: [await descargarImagen(imagen)] };
         etiqueta = "Imagen";
         break;
     }
 
-    if (imagen && interaction.commandName !== "subirbanner") {
+    if (imagen && !["subirbanner", "bannerfoto"].includes(interaction.commandName)) {
       mensaje = await conImagen(mensaje, imagen);
     }
 
