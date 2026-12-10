@@ -52,6 +52,18 @@ module.exports = {
     ],
   },
 
+  // ====== PREMIOS (comando /premios) ======
+  premios: {
+    titulo: "PREMIOS",
+    banner: "assets/premios.png", // pon null si no quieres banner
+    lugares: [
+      { icono: "🥇", nombre: "PRIMER LUGAR:", premio: "100 USD" },
+      { icono: "🥈", nombre: "SEGUNDO LUGAR:", premio: "50 USD" },
+      { icono: "🥉", nombre: "TERCER LUGAR:", premio: "DISCORD NITRO x3 meses" },
+    ],
+    termina: "ENERO 30, 2027", // pon null si no quieres esta linea
+  },
+
   ranks: [
     // ---------- 1 ----------
     {
