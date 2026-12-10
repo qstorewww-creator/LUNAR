@@ -4,10 +4,12 @@ module.exports = {
   // Color morado de la barra lateral del embed
   color: 0x9b30ff,
 
-  // Emojis de la aplicacion: el bot los sube solo desde assets/emojis/ (nombre del PNG)
-  emojis: { titulo: "luna_titulo", seccion: "luna_next", check: "luna_check" },
-  // Respaldo si no se pueden cargar los de arriba
-  emojisRespaldo: { titulo: "🌙", seccion: "🟣", check: "✅" },
+  // Emojis (formato <:nombre:ID>)
+  emojis: {
+    titulo: "<:luna_titulo:1580386188190290012>",
+    seccion: "<:luna_next:1580386186269298688>",
+    check: "<:luna_check:1580386184335728700>",
+  },
 
   ranks: [
     // ---------- 1 ----------
