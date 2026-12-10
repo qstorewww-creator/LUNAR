@@ -26,7 +26,42 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 // ---------- Emojis ----------
 const em = (key) => config.emojis[key];
 
-// ---------- Construccion del embed ----------
+// ---------- Banner (URL o archivo local) ----------
+function addBanner(embed, banner) {
+  const files = [];
+  if (!banner) return files;
+  if (/^https?:\/\//i.test(banner)) {
+    embed.setImage(banner);
+  } else {
+    const filePath = path.join(__dirname, banner);
+    if (fs.existsSync(filePath)) {
+      const name = path.basename(filePath);
+      files.push(new AttachmentBuilder(filePath, { name }));
+      embed.setImage(`attachment://${name}`);
+    } else {
+      console.warn(`Banner no encontrado: ${banner}`);
+    }
+  }
+  return files;
+}
+
+// ---------- Construccion del embed de reglas ----------
+function buildReglas() {
+  const r = config.reglas;
+  const secciones = r.secciones
+    .map((s) => `**${em("seccion")} ${s.nombre}**\n${s.lineas.join("\n")}`)
+    .join("\n\n──────────────────────\n\n");
+
+  const embed = new EmbedBuilder()
+    .setColor(config.color)
+    .setDescription(
+      `**${em("titulo")} ${r.titulo}**\n\n${r.intro}\n\n──────────────────────\n\n${secciones}`
+    );
+  const files = addBanner(embed, r.banner);
+  return { embeds: [embed], files };
+}
+
+// ---------- Construccion del embed de rangos ----------
 function buildMessage(rank) {
   const lista = (items) => items.map((i) => `${em("check")} ${i}`).join("\n");
 
@@ -38,21 +73,7 @@ function buildMessage(rank) {
 
   const embed = new EmbedBuilder().setColor(config.color).setDescription(descripcion);
 
-  const files = [];
-  if (rank.banner) {
-    if (/^https?:\/\//i.test(rank.banner)) {
-      embed.setImage(rank.banner);
-    } else {
-      const filePath = path.join(__dirname, rank.banner);
-      if (fs.existsSync(filePath)) {
-        const name = path.basename(filePath);
-        files.push(new AttachmentBuilder(filePath, { name }));
-        embed.setImage(`attachment://${name}`);
-      } else {
-        console.warn(`Banner no encontrado: ${rank.banner}`);
-      }
-    }
-  }
+  const files = addBanner(embed, rank.banner);
   return { embeds: [embed], files };
 }
 
@@ -76,30 +97,52 @@ const command = new SlashCommandBuilder()
       .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
   );
 
+const canalOpt = (o) =>
+  o
+    .setName("canal")
+    .setDescription("Canal donde se enviara (vacio = este canal)")
+    .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+
+const reglasCommand = new SlashCommandBuilder()
+  .setName("reglas")
+  .setDescription("Envia el embed de reglas a un canal")
+  .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+  .addChannelOption(canalOpt);
+
 client.once("ready", async () => {
   const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
   const route = GUILD_ID
     ? Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID)
     : Routes.applicationCommands(CLIENT_ID);
-  await rest.put(route, { body: [command.toJSON()] });
+  await rest.put(route, { body: [command.toJSON(), reglasCommand.toJSON()] });
   console.log(`Bot listo como ${client.user.tag}`);
 });
 
 client.on("interactionCreate", async (interaction) => {
-  if (!interaction.isChatInputCommand() || interaction.commandName !== "banner") return;
+  if (!interaction.isChatInputCommand()) return;
+  if (!["banner", "reglas"].includes(interaction.commandName)) return;
 
-  const numero = interaction.options.getInteger("numero");
   const canal = interaction.options.getChannel("canal") || interaction.channel;
-  const rank = config.ranks[numero - 1];
+  let mensaje;
+  let etiqueta;
 
-  if (!rank) {
-    return interaction.reply({ content: "Ese número no existe.", flags: MessageFlags.Ephemeral });
+  if (interaction.commandName === "banner") {
+    const numero = interaction.options.getInteger("numero");
+    const rank = config.ranks[numero - 1];
+    if (!rank) {
+      return interaction.reply({ content: "Ese número no existe.", flags: MessageFlags.Ephemeral });
+    }
+    mensaje = buildMessage(rank);
+    etiqueta = `Banner ${numero} (${rank.nombre})`;
+  } else {
+    mensaje = buildReglas();
+    etiqueta = "Reglas";
   }
 
   try {
-    await canal.send(buildMessage(rank));
+    await canal.send(mensaje);
     await interaction.reply({
-      content: `Banner ${numero} (${rank.nombre}) enviado a ${canal} ✅`,
+      content: `${etiqueta} enviado a ${canal} ✅`,
       flags: MessageFlags.Ephemeral,
     });
   } catch (err) {
