@@ -12,6 +12,7 @@ const {
   SlashCommandBuilder,
   PermissionFlagsBits,
   MessageFlags,
+  Events,
 } = require("discord.js");
 const config = require("./config");
 
@@ -77,7 +78,13 @@ function buildMessage(rank) {
   return { embeds: [embed], files };
 }
 
-// ---------- Comando /banner ----------
+// ---------- Comandos ----------
+const canalOpt = (o) =>
+  o
+    .setName("canal")
+    .setDescription("Canal donde se enviara (vacio = este canal)")
+    .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+
 const command = new SlashCommandBuilder()
   .setName("banner")
   .setDescription("Envia el banner de un rango a un canal")
@@ -90,18 +97,7 @@ const command = new SlashCommandBuilder()
       .setMinValue(1)
       .setMaxValue(config.ranks.length)
   )
-  .addChannelOption((o) =>
-    o
-      .setName("canal")
-      .setDescription("Canal donde se enviara (vacio = este canal)")
-      .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-  );
-
-const canalOpt = (o) =>
-  o
-    .setName("canal")
-    .setDescription("Canal donde se enviara (vacio = este canal)")
-    .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+  .addChannelOption(canalOpt);
 
 const reglasCommand = new SlashCommandBuilder()
   .setName("reglas")
@@ -109,7 +105,7 @@ const reglasCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
   .addChannelOption(canalOpt);
 
-client.once("ready", async () => {
+client.once(Events.ClientReady, async () => {
   const rest = new REST({ version: "10" }).setToken(DISCORD_TOKEN);
   const route = GUILD_ID
     ? Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID)
