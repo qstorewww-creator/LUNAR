@@ -24,36 +24,7 @@ if (!DISCORD_TOKEN || !CLIENT_ID) {
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
 // ---------- Emojis ----------
-// Al iniciar, el bot sube los PNG de assets/emojis como emojis de la APLICACION
-// (funcionan en cualquier servidor, sin permisos extra). Si algo falla usa el respaldo.
-const emojiMap = {};
-
-async function loadEmojis() {
-  const dir = path.join(__dirname, "assets", "emojis");
-  if (!fs.existsSync(dir)) return;
-  try {
-    const existing = await client.application.emojis.fetch();
-    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".png"))) {
-      const name = path.basename(file, ".png");
-      let emoji = existing.find((e) => e.name === name);
-      if (!emoji) {
-        emoji = await client.application.emojis.create({
-          attachment: path.join(dir, file),
-          name,
-        });
-        console.log(`Emoji creado: ${name}`);
-      }
-      emojiMap[name] = emoji.toString();
-    }
-  } catch (err) {
-    console.error("No pude cargar los emojis de la aplicacion, uso los de respaldo:", err.message);
-  }
-}
-
-function em(key) {
-  const name = config.emojis[key];
-  return emojiMap[name] || config.emojisRespaldo[key];
-}
+const em = (key) => config.emojis[key];
 
 // ---------- Construccion del embed ----------
 function buildMessage(rank) {
@@ -111,7 +82,6 @@ client.once("ready", async () => {
     ? Routes.applicationGuildCommands(CLIENT_ID, GUILD_ID)
     : Routes.applicationCommands(CLIENT_ID);
   await rest.put(route, { body: [command.toJSON()] });
-  await loadEmojis();
   console.log(`Bot listo como ${client.user.tag}`);
 });
 
